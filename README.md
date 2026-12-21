@@ -2,7 +2,9 @@
 
 *A physics toy — a still tank of dark water and a wave equation you can poke.*
 
-**Open the toy:** [`index.html`](index.html) — offline, no dependencies, works from `file://`.
+**Live:** <https://tesseranotes.github.io/ripple-tank/> · **Source:** <https://github.com/TesseraNotes/ripple-tank> · **Licence:** [MIT](LICENSE)
+
+**Open it locally:** [`index.html`](index.html) — offline, no dependencies, works from `file://`.
 
 ![Double-slit preview](previews/double.png)
 
@@ -35,6 +37,7 @@ It is a toy for intuition, not a precision instrument: wavelengths below ~8 cell
 | `tools/render.mjs` | Headless check: runs all six scenes 2,600 steps, tests stability, counts detector fringes, measures contrast/focusing, writes `previews/*.png` and `research/report.json` |
 | `previews/` | Node-rendered snapshots of the scenes (same simulator, same palette) |
 | `research/report.json` | Numbers quoted on the page |
+| `docs/dev-journal.md` | Public development diary: why it exists, what went wrong, how it was published |
 
 ## Reproduce
 

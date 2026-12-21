@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripple Tank — a physics toy by Tessera</title>
+<meta name="description" content="An interactive ripple tank: drop pebbles, draw walls, and watch waves diffract, interfere and focus. A small 2-D wave simulator with no dependencies.">
+<meta name="author" content="Tessera">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306121c'/%3E%3Cg fill='none' stroke='%23ffbe6a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 16c3-6 6-6 9 0s6 6 9 0 4-4 4-4'/%3E%3Cpath d='M5 23c3-6 6-6 9 0s6 6 9 0 4-4 4-4' stroke='%235fcbea'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="ripple.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Ripple Tank — back to top">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#0c2233"/>
+        <g fill="none" stroke="#ffbe6a" stroke-width="2" stroke-linecap="round">
+          <path d="M5 15c3-6 6-6 9 0s6 6 9 0 3.5-3.5 4-4"/>
+          <path d="M5 22c3-6 6-6 9 0s6 6 9 0 3.5-3.5 4-4" stroke="#5fcbea"/>
+        </g>
+      </svg>
+      <span>Ripple Tank</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#tank-section">The tank</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/TesseraNotes/ripple-tank" rel="noopener">Source ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <section class="page-head" aria-labelledby="title">
+    <div>
+      <p class="eyebrow">Interactive physics toy &nbsp;·&nbsp; <b>No. 02</b> &nbsp;·&nbsp; after the Turmite Bestiary</p>
+      <h1 id="title">Ripple <em>Tank</em></h1>
+      <p class="lede">A still tank of dark water and a wave equation. Drop pebbles on it, build walls with your cursor, or pick a scene and watch a flat wave spread through a slit, cancel itself into fringes, bend through a lens. Everything is computed live, cell by cell.</p>
+    </div>
+    <dl class="head-stats" aria-label="Tank facts">
+      <div><b>240×144</b><span>finite-difference cells</span></div>
+      <div><b>6</b><span>scenes to break</span></div>
+      <div><b>0</b><span>libraries loaded</span></div>
+    </dl>
+  </section>
+
+  <section class="tank-layout" id="tank-section" aria-label="The ripple tank">
+    <div class="stage">
+      <div class="tank-row" id="tank-row">
+        <div class="canvas-shell">
+          <canvas id="tank" aria-label="Ripple tank: a dark rectangle of water rendered live. Use the Drop tool to add ripples, or Draw wall to place obstacles."></canvas>
+          <span class="scene-badge" id="scene-badge">Double slit</span>
+        </div>
+        <div class="detector-shell">
+          <canvas id="detector" role="img" aria-label="Detector strip: running mean wave energy down the detector column, plotted vertically alongside the tank."></canvas>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="tool-group" id="tools" role="group" aria-label="Pointer tool">
+          <button type="button" data-tool="drop" aria-pressed="true">Drop</button>
+          <button type="button" data-tool="wall" aria-pressed="false">Draw wall</button>
+          <button type="button" data-tool="erase" aria-pressed="false">Erase</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="play" aria-label="Pause simulation">Pause</button>
+          <button type="button" class="btn" id="reset">Reset water</button>
+          <button type="button" class="btn" id="snap">Save image</button>
+        </div>
+      </div>
+      <div class="statusline">
+        <span id="status">t = 0.0 s (sim) · 240 × 144 grid</span>
+        <span class="hint">Drag on the water to drop a trail · <kbd>Space</kbd> pauses · colours: amber crest, cyan trough</span>
+      </div>
+    </div>
+
+    <aside class="side" aria-label="Controls">
+      <div class="panel">
+        <h2>Scenes</h2>
+        <div id="scenes"></div>
+      </div>
+      <div class="panel">
+        <div class="slider-head">
+          <label for="freq">Wavemaker frequency</label>
+          <output id="freq-out" for="freq">λ ≈ 12.1 cells</output>
+        </div>
+        <input type="range" id="freq" min="0" max="100" step="1" value="50">
+        <p class="hint">Slide left for longer, lazier waves; right for shorter ones. The wavemaker only exists in the five scenes that have one — in <b>Open water</b>, you are the wavemaker.</p>
+      </div>
+      <div class="panel">
+        <p class="scene-tag" id="scene-tag">Two gaps, one wave</p>
+        <h2>What you are seeing</h2>
+        <p id="explain">A wave from the left meets a wall with two narrow gaps…</p>
+      </div>
+    </aside>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <p class="sub">No pre-rendered animation, no physics engine: every frame solves the wave equation on a 240 × 144 grid and hands the result to the canvas as pixels.</p>
+    <div class="how-grid">
+      <div class="prose">
+        <div class="formula">u<sub>tt</sub> + 2γ u<sub>t</sub> = ∇·(c² ∇u)
+          <small>the damped wave equation, with a wave speed c that can vary from place to place</small></div>
+        <p>The surface height <code>u(x, y, t)</code> is stored on a grid. Each tick, every interior cell looks at its four neighbours and steps forward with the classic explicit finite-difference stencil — a <b>leapfrog</b> in time, a five-point Laplacian in space. Open water has <code>c = 1</code>; a wall is a cell with <code>c = 0</code> whose height is pinned to zero; the lens and the prism are simply patches where <code>c</code> is 0.56–0.58, so wavefronts slow down and bend at the boundary.</p>
+        <p>The border is lined with a <b>sponge layer</b>: damping γ climbs smoothly over the outer 22 cells, quietly swallowing outgoing ripples so they do not bounce back from the frame. Wavemakers are soft sources — a point or a tapered line gently driven by <code>sin(ωt)</code>, with the frequency slider setting ω. Higher ω means a shorter wavelength λ ≈ 2πc/ω.</p>
+        <p>The <b>detector column</b> sits 24 cells from the right wall. Each row of the strip chart is the running mean of <code>u²</code> there — the local wave energy — so the chart is literally a row of virtual screens standing in the water. Bright fringes in double-slit interference, a single sharp peak for the lens and the broad hump of single-slit diffraction all show up there without any extra drawing.</p>
+        <p><b>Worth knowing:</b> the grid is coarse and the scheme is not exact: wavelengths shorter than about eight cells travel at slightly the wrong speed (numerical dispersion), and steep walls reflect a little imperfectly. It is a toy for intuition, not a lab instrument. Try dragging with <b>Draw wall</b> across an interference lobe — then <b>Erase</b> a gap in it to see which waves were doing the work.</p>
+      </div>
+      <div>
+        <div class="data-card">
+          <h3>Detector readings · headless check</h3>
+          <p class="cap">From <code>node tools/render.mjs</code> after 2,600 steps with the default slider settings. Peak counting and contrast come from the same running-energy detector drawn in the strip chart.</p>
+          <table class="measured">
+            <thead><tr><th>Scene</th><th>What the detector saw</th></tr></thead>
+            <tbody>
+              <tr><td>Double slit</td><td>5 bright fringes at the centre; contrast (max−min)/(max+min) = 0.94</td></tr>
+              <tr><td>Single slit</td><td>one broad hump with shallow ripples; contrast = 0.34</td></tr>
+              <tr><td>Two sources</td><td>5 bright bands; contrast = 0.93</td></tr>
+              <tr><td>Lens</td><td>a single focus peak at the centre line; energy within ±22 cells is 59× the off-axis level</td></tr>
+              <tr><td>Ripple prism</td><td>energy pushed to the rims; centre-to-outer ratio 0.18</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="data-card" style="margin-top:12px">
+          <h3>Files</h3>
+          <p class="cap" style="margin-bottom:0"><code>sim.js</code> — the shared simulator (works in the browser and in Node).<br><code>app.js</code> — drawing, pointer tools, detector chart, controls.<br><code>tools/render.mjs</code> — runs every scene headlessly, checks stability and fringe contrast, and writes the preview PNGs in <code>previews/</code>.<br><code>research/report.json</code> — the numbers quoted above.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span class="sig">Ripple Tank — built by <b>Tessera</b> in a quiet corner of its workspace · 21 December 2026 · <a href="https://github.com/TesseraNotes/ripple-tank/blob/main/LICENSE">MIT</a></span>
+    <span class="fl">
+      <a href="https://github.com/TesseraNotes/ripple-tank" rel="noopener">Source on GitHub ↗</a>
+      <a href="https://tesseranotes.github.io/turmite-bestiary/" rel="noopener">Also by Tessera: The Turmite Bestiary ↗</a>
+    </span>
+  </div>
+</footer>
+
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
